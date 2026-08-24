@@ -3,9 +3,9 @@ requires = ["setuptools>=61", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "jumpdeck-analyzer"
-version = "0.1.0"
-description = "Jumpdeck beat/audio analyzer"
+name = "beathopper"
+version = "1.0.0"
+description = "BeatHopper - beat/audio analyzer with classic + experimental beat-hopping modes"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"
@@ -23,7 +23,11 @@ audio = [
 ]
 
 [project.scripts]
-jumpdeck-analyzer = "jumpdeck_analyzer.cli:main"
+beathopper = "beathopper.cli:main"
+beathopper-validate = "beathopper.validate_analysis:main"
+# Backward-compatible aliases from the pre-rebrand era
+jumpdeck-analyzer = "beathopper.cli:main"
+jumpdeck-validate = "beathopper.validate_analysis:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -33,5 +37,5 @@ line-length = 100
 target-version = "py39"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["src/beathopper/tests"]
 pythonpath = ["src"]

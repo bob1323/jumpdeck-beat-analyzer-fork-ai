@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AnalysisV8",
+  "description": "BeatHopper analysis output schema v8 (JumpDeck-compatible). Additional keys (analyzer, hopStats, phrases, chunkJumpCandidates, ...) are additive and allowed.",
+  "type": "object",
+  "properties": {
+    "version": { "const": 8 },
+    "jobId": { "type": "string" },
+    "analyzer": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "mode": { "type": "string" },
+        "modeLabel": { "type": "string" },
+        "experimental": { "type": "boolean" },
+        "hopStyle": { "type": "string" },
+        "jumpDensity": { "type": "string" },
+        "settings": { "type": "object" }
+      }
+    },
+    "beatGraph": {
+      "type": "object",
+      "properties": {
+        "beatCount": { "type": "integer", "minimum": 1 },
+        "beatStartSec": { "type": "array", "items": { "type": "number" } },
+        "beatDurSec": { "type": "array", "items": { "type": "number" } },
+        "beatPosInBar": { "type": "array", "items": { "type": "integer" } },
+        "features": { "type": "object" },
+        "edges": { "type": "array" },
+        "jumpCandidates": { "type": "object" },
+        "dj": { "type": "object" },
+        "hopStats": { "type": "object" }
+      }
+    },
+    "phrases": { "type": "array" },
+    "chunkJumpCandidates": { "type": "object" }
+  },
+  "additionalProperties": true
+}
