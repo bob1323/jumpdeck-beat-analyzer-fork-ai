@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeatHopper — Beat analysis with taste</title>
+<meta name="description" content="BeatHopper analyzes a track's rhythm and builds a beat-level hop graph: for every beat, musically compatible jump edges to similar beats elsewhere in the track.">
+<style>
+  :root {
+    --bg: #0b0e14;
+    --bg-soft: #10141d;
+    --card: #141926;
+    --card-hi: #1a2130;
+    --border: #232b3d;
+    --text: #e7eaf2;
+    --muted: #98a2b8;
+    --accent1: #a78bfa;
+    --accent2: #f472b6;
+    --accent3: #22d3ee;
+    --mono: "SFMono-Regular", ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 70% -10%, rgba(167,139,250,.14), transparent 60%),
+                radial-gradient(900px 500px at 10% 110%, rgba(34,211,238,.10), transparent 60%),
+                var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* Hero */
+  .hero { padding: 88px 0 56px; text-align: center; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px;
+    background: var(--card); color: var(--muted); font-size: 13px; letter-spacing: .03em;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent3); box-shadow: 0 0 10px var(--accent3); }
+  h1 {
+    margin: 26px 0 6px; font-size: clamp(44px, 7vw, 76px); font-weight: 800; letter-spacing: -.03em;
+    background: linear-gradient(100deg, var(--accent1), var(--accent2) 55%, var(--accent3));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tagline { font-size: clamp(18px, 2.6vw, 24px); color: var(--muted); margin: 8px 0 18px; }
+  .hero p.blurb { max-width: 640px; margin: 0 auto 30px; color: var(--muted); }
+  .hero-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 34px; }
+  .btn {
+    display: inline-block; padding: 12px 22px; border-radius: 12px; text-decoration: none;
+    font-weight: 600; font-size: 15px; transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn-primary {
+    background: linear-gradient(100deg, var(--accent1), var(--accent2));
+    color: #0b0e14;
+  }
+  .btn-ghost { border: 1px solid var(--border); color: var(--text); background: var(--card); }
+  pre {
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 22px; overflow-x: auto; font-family: var(--mono); font-size: 14px;
+    color: #c9d4e8; text-align: left;
+  }
+  .hero pre { max-width: 640px; margin: 0 auto; }
+  .cmt { color: #5c6a82; }
+  .tok { color: var(--accent3); }
+
+  /* Sections */
+  section { padding: 48px 0; }
+  h2 {
+    font-size: clamp(26px, 4vw, 34px); font-weight: 800; letter-spacing: -.02em; margin: 0 0 6px;
+  }
+  .sub { color: var(--muted); margin: 0 0 30px; max-width: 720px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px; transition: transform .15s ease, border-color .15s ease;
+  }
+  .card:hover { transform: translateY(-3px); border-color: #33405e; }
+  .card h3 { margin: 0 0 4px; font-size: 19px; }
+  .pill {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .08em;
+    padding: 3px 9px; border-radius: 999px; text-transform: uppercase; margin-left: 8px; vertical-align: middle;
+  }
+  .pill-stable { background: rgba(34,211,238,.15); color: var(--accent3); border: 1px solid rgba(34,211,238,.35); }
+  .pill-exp { background: rgba(244,114,182,.14); color: var(--accent2); border: 1px solid rgba(244,114,182,.35); }
+  .card p { margin: 8px 0 0; color: var(--muted); font-size: 14.5px; }
+  .kv { margin-top: 14px; font-size: 13px; color: var(--muted); }
+  .kv b { color: var(--text); font-weight: 600; }
+  .kv-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--border); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+  td code, p code, li code { font-family: var(--mono); font-size: .9em; background: var(--card-hi); padding: 2px 6px; border-radius: 6px; }
+
+  .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .feat { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+  .feat .ico { font-size: 20px; }
+  .feat h4 { margin: 8px 0 4px; font-size: 16px; }
+  .feat p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .usage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .usage-grid { grid-template-columns: 1fr; } }
+  .usage-grid h4 { margin: 0 0 10px; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+  .usage-grid pre { margin: 0; }
+
+  .cta { text-align: center; padding: 72px 0; }
+  footer { border-top: 1px solid var(--border); padding: 28px 0 40px; color: var(--muted); font-size: 13.5px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  a { color: var(--accent3); }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="badge"><span class="dot"></span>v1.0.0 &nbsp;·&nbsp; JumpDeck v8 compatible</span>
+    <h1>BeatHopper</h1>
+    <p class="tagline">Beat analysis with taste. Hop between beats like a DJ.</p>
+    <p class="blurb">
+      BeatHopper analyzes a track's rhythmic structure and builds a <b>beat-level hop graph</b> —
+      for every beat, a set of musically compatible jump edges to similar beats elsewhere in the
+      track. Loop-worthy drops, mashup-friendly section switches, DJ-style navigation.
+    </p>
+    <div class="hero-buttons">
+      <a class="btn btn-primary" href="#modes">Explore modes</a>
+      <a class="btn btn-ghost" href="#usage">Get started</a>
+    </div>
+    <pre><span class="cmt"># install</span>
+pip install -e ".[audio]"
+
+<span class="cmt"># analyze a track (classic mode)</span>
+<span class="tok">beathopper</span> path/to/song.mp3 -o analysis.json
+
+<span class="cmt"># go wild</span>
+<span class="tok">beathopper</span> path/to/song.mp3 --mode wild --hop-style any-position \
+  --jump-density dense --validate</pre>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="modes">
+    <h2>Analyzer modes</h2>
+    <p class="sub">The original analyzer is preserved as <code>classic</code> — stable, bit-for-bit compatible output. Three experimental modes add new features and hop behavior.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>classic <span class="pill pill-stable">stable</span></h3>
+        <p>The original analyzer. Conservative, musically safe hops: same beat-position in the bar, similarity ≥ 0.90, max 3 hops per beat.</p>
+        <div class="kv">
+          <div class="kv-row"><span>Hop style</span><b>same-position</b></div>
+          <div class="kv-row"><span>Min similarity</span><b>0.90</b></div>
+          <div class="kv-row"><span>Hops / beat</span><b>≤ 3</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>precision <span class="pill pill-exp">experimental</span></h3>
+        <p>44.1 kHz analysis, tempogram tempo refinement, spectral contrast / tonnetz / flux features, phrase-locked hops into structurally similar sections.</p>
+        <div class="kv">
+          <div class="kv-row"><span>Hop style</span><b>phrase-locked</b></div>
+          <div class="kv-row"><span>Sample rate</span><b>44.1 kHz</b></div>
+          <div class="kv-row"><span>Extras</span><b>phrase map, chunk hops</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>energy <span class="pill pill-exp">experimental</span></h3>
+        <p>Loudness-aware hopping: jumps must match energy closely (|loudness z| ≤ 0.6), any beat position, with spectral flux + zero-crossing features. Great for drops and mashups.</p>
+        <div class="kv">
+          <div class="kv-row"><span>Hop style</span><b>any-position</b></div>
+          <div class="kv-row"><span>Energy window</span><b>0.6</b></div>
+          <div class="kv-row"><span>Density</span><b>balanced</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>wild <span class="pill pill-exp">experimental</span></h3>
+        <p>Maximum beat hopping: similarity ≥ 0.80, up to ~15 hops per beat, near-hops allowed, any beat position. Expect surprises — chaos mode.</p>
+        <div class="kv">
+          <div class="kv-row"><span>Hop style</span><b>any-position</b></div>
+          <div class="kv-row"><span>Min similarity</span><b>0.80</b></div>
+          <div class="kv-row"><span>Density</span><b>dense</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="hopping">
+    <h2>Beat-hopping options</h2>
+    <p class="sub">Every knob that controls how hops are chosen is configurable from the CLI.</p>
+    <table>
+      <tr><th>Option</th><th>Choices</th><th>Meaning</th></tr>
+      <tr><td><code>--hop-style</code></td><td><code>same-position</code> · <code>any-position</code> · <code>phrase-locked</code> · <code>bar-snap</code></td><td>Which beats are allowed as hop targets</td></tr>
+      <tr><td><code>--jump-density</code></td><td><code>sparse</code> · <code>balanced</code> · <code>dense</code></td><td>Scales how many hops per beat are emitted</td></tr>
+      <tr><td><code>--min-similarity</code></td><td><code>0.0 – 1.0</code></td><td>Minimum cosine similarity for a hop edge</td></tr>
+      <tr><td><code>--energy-window</code></td><td><code>≥ 0</code></td><td>Max |loudness z| difference allowed for a hop</td></tr>
+      <tr><td><code>--hop-radius</code></td><td><code>≥ 1</code></td><td>Reject hops closer than this many beats</td></tr>
+      <tr><td><code>--set KEY=VALUE</code></td><td>any setting</td><td>Override any knob, e.g. <code>--set useTonnetz=true</code></td></tr>
+    </table>
+  </section>
+
+  <section id="features">
+    <h2>Cool features</h2>
+    <p class="sub">Everything is additive on top of the classic JumpDeck v8 schema — old consumers keep working, new consumers get more.</p>
+    <div class="feat-grid">
+      <div class="feat"><span class="ico">🎛️</span><h4>Tempogram tempo</h4><p>Per-frame tempo estimation with <code>tempoVariance</code> reported when enabled.</p></div>
+      <div class="feat"><span class="ico">🧭</span><h4>Phrase map</h4><p>Detected phrase boundaries with confidence and similarity to the previous phrase.</p></div>
+      <div class="feat"><span class="ico">🔀</span><h4>Chunk-level hops</h4><p>Mashup-style jump candidates between non-adjacent 4-bar chunks.</p></div>
+      <div class="feat"><span class="ico">📊</span><h4>Hop stats</h4><p><code>beatGraph.hopStats</code>: jump count, avg/max/min similarity, connectivity.</p></div>
+      <div class="feat"><span class="ico">🎚️</span><h4>Rich beat features</h4><p>Per-beat spectral flux, zero-crossing rate, spectral contrast, tonnetz, downbeat scores.</p></div>
+      <div class="feat"><span class="ico">🎯</span><h4>Deterministic</h4><p>The hop graph is seeded by <code>--job-id</code> — identical outputs across runs.</p></div>
+      <div class="feat"><span class="ico">🛡️</span><h4>NaN-safe</h4><p>Silent frames can't poison similarity; short tracks get padded bars instead of crashing.</p></div>
+      <div class="feat"><span class="ico">🔗</span><h4>Back-compat</h4><p><code>jumpdeck-analyzer</code> CLI and <code>jumpdeck_analyzer</code> imports still work.</p></div>
+    </div>
+  </section>
+
+  <section id="usage">
+    <h2>Install &amp; use</h2>
+    <p class="sub">Python 3.9+, FFmpeg for MP3 support.</p>
+    <div class="usage-grid">
+      <div>
+        <h4>Install</h4>
+        <pre>python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[audio]"</pre>
+      </div>
+      <div>
+        <h4>Modes reference</h4>
+        <pre>beathopper --list-modes
+beathopper song.mp3 -o out.json \
+  --mode precision --validate
+beathopper song.mp3 --mode energy \
+  --hop-style bar-snap --set useTonnetz=true</pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="output">
+    <h2>Output</h2>
+    <p class="sub">A <code>version: 8</code> analysis JSON: timing, beats, bars, chunks, and a beat graph with default + jump edges. BeatHopper adds <code>analyzer</code>, <code>hopStats</code>, <code>phrases</code> and <code>chunkJumpCandidates</code> blocks.</p>
+    <pre>{ <span class="tok">"version"</span>: 8,
+  <span class="tok">"jobId"</span>: "my-song-1a2b3c4d",
+  <span class="tok">"analyzer"</span>: { <span class="tok">"mode"</span>: "wild", <span class="tok">"experimental"</span>: true },
+  <span class="tok">"timing"</span>: { <span class="tok">"tempoBpm"</span>: 124.0, <span class="tok">"phraseBars"</span>: 8 },
+  <span class="tok">"beatGraph"</span>: {
+    <span class="tok">"beatCount"</span>: 480,
+    <span class="tok">"edges"</span>: [ { <span class="tok">"from"</span>: 0, <span class="tok">"to"</span>: 1, <span class="tok">"type"</span>: "default" } ],
+    <span class="tok">"hopStats"</span>: { <span class="tok">"jumpCount"</span>: 52, <span class="tok">"avgSimilarity"</span>: 0.88 }
+  } }</pre>
+  </section>
+
+  <section class="cta">
+    <h2>Ready to hop?</h2>
+    <p class="sub" style="margin: 0 auto 24px;">Grab a track and start jumping.</p>
+    <a class="btn btn-primary" href="#usage">Get started</a>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>BeatHopper v1.0.0 — MIT licensed</span>
+    <span>JumpDeck v8 compatible · builds a beat-level hop graph</span>
+  </div>
+</footer>
+
+</body>
+</html>
